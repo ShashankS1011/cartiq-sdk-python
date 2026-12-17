@@ -58,6 +58,14 @@ asyncio.run(main())
 
 Every call is `GET https://serve.cartiq.net/markets/{market}/v1/<tool>`.
 
+## Corporate networks
+
+The SDK uses HTTPX, which supports HTTPS_PROXY, NO_PROXY and SSL_CERT_FILE environment variables by default. For TLS-inspecting proxies, point SSL_CERT_FILE at your organization's CA bundle or pass an ssl.create_default_context(cafile=...) context through a caller-owned httpx.Client(verify=...). Client certificates can be loaded into that context with load_cert_chain(). The same configuration works with httpx.AsyncClient and AsyncCartIQ.
+
+You can also configure an explicit proxy with httpx.Client(proxy="http://proxy.example:8080"). See [examples/corporate_network.py](examples/corporate_network.py) and the [corporate network guide](docs/corporate-network.md) for sync and async examples, custom CA and mTLS setup.
+
+When you pass http_client, it remains caller-owned: CartIQ.close() and AsyncCartIQ.aclose() do not close it. Close the HTTPX client yourself when finished.
+
 ## Configuration
 
 ```python
