@@ -189,3 +189,32 @@ def test_async_client_has_the_same_surface() -> None:
         f"{BASE}/markets/sg/v1/describe",
     ]
     assert rec.requests[0].headers["authorization"] == "Bearer test-key"
+
+
+def test_sync_custom_http_client_is_used_and_remains_open() -> None:
+    rec = Recorder()
+    client = httpx.Client(transport=httpx.MockTransport(rec))
+    cartiq = CartIQ(http_client=client)
+    cartiq.describe()
+    assert rec.last.method == "GET"
+    cartiq.close()
+    assert not client.is_closed
+    client.close()
+
+
+def test_sync_custom_http_client_survives_context_manager() -> None:
+    client = httpx.Client(transport=httpx.MockTransport(Recorder()))
+    with CartIQ(http_client=client) as cartiq:
+        cartiq.describe()
+    assert not client.is_closed
+    client.close()
+
+
+def test_async_custom_http_client_is_not_closed_by_sdk() -> None:
+    async def run() -> None:
+        client = httpx.AsyncClient(transport=httpx.MockTransport(Recorder()))
+        async with AsyncCartIQ(http_client=client) as cartiq:
+            await cartiq.describe()
+        assert not client.is_closed
+        await client.aclose()
+    asyncio.run(run())
