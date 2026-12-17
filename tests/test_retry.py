@@ -5,7 +5,7 @@ import asyncio
 import httpx
 import pytest
 
-from cartiq import CartIQError
+from cartiq import CartIQ, CartIQError
 
 from .conftest import Recorder, make, make_async, refusal, reply
 
@@ -137,3 +137,14 @@ def test_async_never_is_not_retried(sleeps: list[float]) -> None:
         asyncio.run(run())
     assert len(rec.requests) == 1
     assert sleeps == []
+
+
+def test_custom_http_client_is_used_for_retry_and_remains_caller_owned(sleeps: list[float]) -> None:
+    rec = Recorder(refusal("draining", 503), reply({"ok": True}))
+    client = httpx.Client(transport=httpx.MockTransport(rec))
+    cartiq = CartIQ(api_key="test-key", base_url="https://api.example.com", http_client=client)
+    assert dict(cartoq.describe()) == {"ok": True}
+    assert len(rec.requests) == 2
+    cartiq.close()
+    assert not client.is_closed
+    client.close()
